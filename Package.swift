@@ -27,13 +27,17 @@ let package = Package(
                     name: "AppleSiliconDDC",
                     package: "AppleSiliconDDC",
                     condition: .when(platforms: [.macOS])
-                )
+                ),
+                .target(name: "CWinDisplay", condition: .when(platforms: [.windows]))
             ],
             linkerSettings: [
                 .linkedLibrary("dxva2", .when(platforms: [.windows])),
-                .linkedLibrary("setupapi", .when(platforms: [.windows]))
+                .linkedLibrary("setupapi", .when(platforms: [.windows])),
+                .linkedLibrary("user32", .when(platforms: [.windows])),
+                .linkedLibrary("advapi32", .when(platforms: [.windows]))
             ]
         ),
+        .target(name: "CWinDisplay"),
         .testTarget(
             name: "DispselCoreTests",
             dependencies: [
