@@ -10,7 +10,7 @@ import WinSDK
 enum EDIDRegistryReader {
     /// `KEY_READ` (`STANDARD_RIGHTS_READ | KEY_QUERY_VALUE | KEY_ENUMERATE_SUB_KEYS | KEY_NOTIFY`),
     /// written out because the macro is not imported into Swift reliably
-    private static let keyRead: REGSAM = 0x0002_0019
+    private static let keyRead: DWORD = 0x0002_0019
 
     /// Read the EDID of the monitor with the given device path
     ///
@@ -38,17 +38,19 @@ enum EDIDRegistryReader {
         }
 
         // Open the device's hardware registry key ("Device Parameters")
-        guard let key = SetupDiOpenDevRegKey(
+        // CWinDisplay declares the HKEY result as HANDLE
+        guard let keyHandle = SetupDiOpenDevRegKey(
             deviceInfoSet,
             &deviceInfoData,
             DWORD(DICS_FLAG_GLOBAL),
             0,
             DWORD(DIREG_DEV),
             keyRead,
-        ), UnsafeMutableRawPointer(key) != INVALID_HANDLE_VALUE
+        ), keyHandle != INVALID_HANDLE_VALUE
         else {
             return nil
         }
+        let key = unsafeBitCast(keyHandle, to: HKEY.self)
         defer { RegCloseKey(key) }
 
         return queryBinaryValue(key: key, name: "EDID")

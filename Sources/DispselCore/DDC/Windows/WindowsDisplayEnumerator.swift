@@ -98,13 +98,16 @@ enum WindowsDisplayEnumerator {
 
     /// Physical monitors of a monitor; empty if they cannot be obtained
     private static func physicalMonitors(of hMonitor: HMONITOR) -> [PhysicalMonitorHandle] {
+        // CWinDisplay declares the HMONITOR parameters as HANDLE
+        let monitorHandle = UnsafeMutableRawPointer(hMonitor)
+
         var count: DWORD = 0
-        guard GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, &count).boolValue, count > 0 else {
+        guard GetNumberOfPhysicalMonitorsFromHMONITOR(monitorHandle, &count).boolValue, count > 0 else {
             return []
         }
 
         var monitors = [PHYSICAL_MONITOR](repeating: PHYSICAL_MONITOR(), count: Int(count))
-        guard GetPhysicalMonitorsFromHMONITOR(hMonitor, count, &monitors).boolValue else {
+        guard GetPhysicalMonitorsFromHMONITOR(monitorHandle, count, &monitors).boolValue else {
             return []
         }
 

@@ -7,15 +7,16 @@
 // further headers (d3d9.h, devpropdef.h, ...) that conflict with the WinSDK
 // module when built as a Clang module. Only what dispsel uses is declared here,
 // matching the SDK declarations; everything else comes from <windows.h>.
+//
+// Handle types declared in windef.h and winreg.h (HMONITOR, HWND, HKEY) are not
+// visible here when built as a Clang module, so parameters and results of those
+// types are declared with the ABI-equivalent HANDLE, and REGSAM as DWORD.
+// The Swift side converts between them.
 #ifndef CWINDISPLAY_H
 #define CWINDISPLAY_H
 
 #ifdef _WIN32
 #include <windows.h>
-// Included explicitly: with Clang modules, types are visible only from headers
-// included directly (windef.h: HMONITOR, HWND; winreg.h: HKEY, REGSAM; guiddef.h: GUID).
-#include <windef.h>
-#include <winreg.h>
 #include <guiddef.h>
 
 // MARK: - physicalmonitorenumerationapi.h
@@ -29,12 +30,14 @@ typedef struct _PHYSICAL_MONITOR {
 } PHYSICAL_MONITOR, *LPPHYSICAL_MONITOR;
 #pragma pack(pop)
 
+// hMonitor: HMONITOR
 BOOL WINAPI GetNumberOfPhysicalMonitorsFromHMONITOR(
-    HMONITOR hMonitor,
+    HANDLE hMonitor,
     LPDWORD pdwNumberOfPhysicalMonitors);
 
+// hMonitor: HMONITOR
 BOOL WINAPI GetPhysicalMonitorsFromHMONITOR(
-    HMONITOR hMonitor,
+    HANDLE hMonitor,
     DWORD dwPhysicalMonitorArraySize,
     LPPHYSICAL_MONITOR pPhysicalMonitorArray);
 
@@ -82,7 +85,8 @@ typedef struct _SP_DEVICE_INTERFACE_DETAIL_DATA_W {
 #define DICS_FLAG_GLOBAL 0x00000001
 #define DIREG_DEV 0x00000001
 
-HDEVINFO WINAPI SetupDiCreateDeviceInfoList(const GUID *ClassGuid, HWND hwndParent);
+// hwndParent: HWND
+HDEVINFO WINAPI SetupDiCreateDeviceInfoList(const GUID *ClassGuid, HANDLE hwndParent);
 
 BOOL WINAPI SetupDiDestroyDeviceInfoList(HDEVINFO DeviceInfoSet);
 
@@ -100,13 +104,14 @@ BOOL WINAPI SetupDiGetDeviceInterfaceDetailW(
     PDWORD RequiredSize,
     PSP_DEVINFO_DATA DeviceInfoData);
 
-HKEY WINAPI SetupDiOpenDevRegKey(
+// Returns HKEY; samDesired: REGSAM
+HANDLE WINAPI SetupDiOpenDevRegKey(
     HDEVINFO DeviceInfoSet,
     PSP_DEVINFO_DATA DeviceInfoData,
     DWORD Scope,
     DWORD HwProfile,
     DWORD KeyType,
-    REGSAM samDesired);
+    DWORD samDesired);
 
 #endif /* _WIN32 */
 
