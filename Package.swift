@@ -9,8 +9,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/waydabber/AppleSiliconDDC.git", branch: "main"),
-        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.7.0"),
-        .package(url: "https://github.com/swiftlang/swift-testing.git", from: "6.0.0")
+        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.7.0")
     ],
     targets: [
         .executableTarget(
@@ -40,10 +39,10 @@ let package = Package(
         .target(name: "CWinDisplay"),
         .testTarget(
             name: "DispselCoreTests",
-            dependencies: [
-                "DispselCore",
-                .product(name: "Testing", package: "swift-testing")
-            ]
+            // swift-testing is bundled with Swift 6 toolchains (macOS and Windows).
+            // It is not declared as a package dependency: building it from source on
+            // Windows fails when the MSVC STL requires a newer Clang than the toolchain's.
+            dependencies: ["DispselCore"]
         )
     ]
 )
