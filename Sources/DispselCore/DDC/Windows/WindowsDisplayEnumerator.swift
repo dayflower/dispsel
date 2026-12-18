@@ -66,7 +66,7 @@ enum WindowsDisplayEnumerator {
     private static func displayMonitors() -> [HMONITOR] {
         var monitors: [HMONITOR] = []
         withUnsafeMutablePointer(to: &monitors) { list in
-            _ = EnumDisplayMonitors(nil, nil, { hMonitor, _, _, lParam -> WindowsBool in
+            _ = EnumDisplayMonitors(nil, nil, { hMonitor, _, _, lParam in
                 guard let hMonitor,
                       let list = UnsafeMutablePointer<[HMONITOR]>(bitPattern: Int(lParam))
                 else {
@@ -91,7 +91,7 @@ enum WindowsDisplayEnumerator {
                 return GetMonitorInfoW(hMonitor, base)
             }
         }
-        guard found.boolValue else { return nil }
+        guard found else { return nil }
 
         return WideString.decode(info.szDevice)
     }
@@ -102,12 +102,12 @@ enum WindowsDisplayEnumerator {
         let monitorHandle = UnsafeMutableRawPointer(hMonitor)
 
         var count: DWORD = 0
-        guard GetNumberOfPhysicalMonitorsFromHMONITOR(monitorHandle, &count).boolValue, count > 0 else {
+        guard GetNumberOfPhysicalMonitorsFromHMONITOR(monitorHandle, &count), count > 0 else {
             return []
         }
 
         var monitors = [PHYSICAL_MONITOR](repeating: PHYSICAL_MONITOR(), count: Int(count))
-        guard GetPhysicalMonitorsFromHMONITOR(monitorHandle, count, &monitors).boolValue else {
+        guard GetPhysicalMonitorsFromHMONITOR(monitorHandle, count, &monitors) else {
             return []
         }
 

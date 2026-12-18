@@ -30,7 +30,7 @@ enum EDIDRegistryReader {
         let opened = devicePath.withCString(encodedAs: UTF16.self) { path in
             SetupDiOpenDeviceInterfaceW(deviceInfoSet, path, 0, &interfaceData)
         }
-        guard opened.boolValue else { return nil }
+        guard opened else { return nil }
 
         // Get the device (devnode) that owns the interface
         guard var deviceInfoData = findDeviceInfoData(deviceInfoSet: deviceInfoSet, interfaceData: &interfaceData) else {
@@ -88,7 +88,7 @@ enum EDIDRegistryReader {
             requiredSize,
             nil,
             &deviceInfoData,
-        ).boolValue else {
+        ) else {
             return nil
         }
         return deviceInfoData
