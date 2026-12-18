@@ -12,6 +12,11 @@
 
 #ifdef _WIN32
 #include <windows.h>
+// Included explicitly: with Clang modules, types are visible only from headers
+// included directly (windef.h: HMONITOR, HWND; winreg.h: HKEY, REGSAM; guiddef.h: GUID).
+#include <windef.h>
+#include <winreg.h>
+#include <guiddef.h>
 
 // MARK: - physicalmonitorenumerationapi.h
 
