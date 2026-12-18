@@ -23,7 +23,15 @@ let package = Package(
         .target(
             name: "DispselCore",
             dependencies: [
-                .product(name: "AppleSiliconDDC", package: "AppleSiliconDDC")
+                .product(
+                    name: "AppleSiliconDDC",
+                    package: "AppleSiliconDDC",
+                    condition: .when(platforms: [.macOS])
+                )
+            ],
+            linkerSettings: [
+                .linkedLibrary("dxva2", .when(platforms: [.windows])),
+                .linkedLibrary("setupapi", .when(platforms: [.windows]))
             ]
         ),
         .testTarget(

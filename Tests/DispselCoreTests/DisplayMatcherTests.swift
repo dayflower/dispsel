@@ -1,11 +1,10 @@
 import Testing
 @testable import DispselCore
-import IOKit
 
 @Suite("Display Matcher Tests")
 struct DisplayMatcherTests {
     // Mock service for testing
-    private class MockService: NSObject {}
+    private final class MockHandle {}
 
     // Mock displays for testing
     func mockDisplays() -> [Display] {
@@ -17,7 +16,7 @@ struct DisplayMatcherTests {
                 serialNumber: "99XX99",
                 transportUpstream: "DP",
                 transportDownstream: "DP",
-                service: MockService()
+                handle: MockHandle()
             ),
             Display(
                 uuid: "20FF0FFF-0000-0000-8888-444422223333",
@@ -26,7 +25,7 @@ struct DisplayMatcherTests {
                 serialNumber: "AB123CD",
                 transportUpstream: "HDMI",
                 transportDownstream: "HDMI",
-                service: MockService()
+                handle: MockHandle()
             ),
             Display(
                 uuid: "30FF0FFF-0000-0000-9999-555533334444",
@@ -35,7 +34,7 @@ struct DisplayMatcherTests {
                 serialNumber: "XY789ZW",
                 transportUpstream: "DP",
                 transportDownstream: "DP",
-                service: MockService()
+                handle: MockHandle()
             )
         ]
     }
@@ -231,7 +230,7 @@ struct DisplayMatcherTests {
                 serialNumber: "SN1",
                 transportUpstream: nil,
                 transportDownstream: nil,
-                service: MockService()
+                handle: MockHandle()
             ),
             Display(
                 uuid: "UUID2",
@@ -240,7 +239,7 @@ struct DisplayMatcherTests {
                 serialNumber: "SN2",
                 transportUpstream: nil,
                 transportDownstream: nil,
-                service: MockService()
+                handle: MockHandle()
             )
         ]
 

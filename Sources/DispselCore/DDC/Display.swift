@@ -1,8 +1,4 @@
 import Foundation
-import IOKit
-
-/// IOAVService is an alias for AnyObject
-typealias IOAVService = AnyObject
 
 /// Represents a physical display device
 public struct Display {
@@ -18,8 +14,9 @@ public struct Display {
     public let transportUpstream: String?
     /// Downstream transport type
     public let transportDownstream: String?
-    /// Internal IOAVService reference for DDC communication
-    let service: IOAVService
+    /// Platform-specific handle for DDC communication.
+    /// On macOS this is the display's IOAVService.
+    let handle: AnyObject
 
     /// Formatted display name for output
     /// Format: "(manufacturerID) productName serialNumber"
