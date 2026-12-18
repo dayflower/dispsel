@@ -51,8 +51,9 @@ public class DisplayMatcher {
         switch criterion {
         case let .uuid(pattern):
             // Case-insensitive, hyphens optional
+            guard let uuid = display.uuid else { return false }
             let normalizedPattern = pattern.replacingOccurrences(of: "-", with: "").lowercased()
-            let normalizedUUID = display.uuid.replacingOccurrences(of: "-", with: "").lowercased()
+            let normalizedUUID = uuid.replacingOccurrences(of: "-", with: "").lowercased()
             return normalizedUUID == normalizedPattern
 
         case let .productName(name):
@@ -66,18 +67,18 @@ public class DisplayMatcher {
         case let .serialNumber(serial):
             // Exact match, case-sensitive
             return display.serialNumber == serial
+
+        case let .devicePath(pattern):
+            // Partial match, case-insensitive
+            guard let devicePath = display.devicePath else { return false }
+            return devicePath.lowercased().contains(pattern.lowercased())
         }
     }
 
     /// Create a human-readable description of the specifier
     private static func describeSpecifier(_ specifier: DisplaySpecifier) -> String {
-        specifier.criteria.map { criterion in
-            switch criterion {
-            case let .uuid(v): "uuid=\(v)"
-            case let .productName(v): "productName=\(v)"
-            case let .productNameLike(v): "productNameLike=\(v)"
-            case let .serialNumber(v): "serialNumber=\(v)"
-            }
-        }.joined(separator: ":")
+        specifier.criteria
+            .map { "\($0.fieldName)=\($0.value)" }
+            .joined(separator: ":")
     }
 }
