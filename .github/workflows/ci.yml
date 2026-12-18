@@ -48,3 +48,35 @@ jobs:
 
       - name: Test
         run: swift test
+
+      # Bundle dispsel.exe with the Swift runtime DLLs, so it can be tried on a
+      # Windows machine without installing the Swift toolchain.
+      - name: Package
+        run: |
+          $binPath = swift build -c release --show-bin-path
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "$binPath\dispsel.exe" dist\
+
+          $swiftCore = (where.exe swiftCore.dll | Select-Object -First 1)
+          if (-not $swiftCore) { throw "Swift runtime (swiftCore.dll) not found in PATH" }
+          $runtimeDir = Split-Path $swiftCore
+          Write-Host "Swift runtime: $runtimeDir"
+          Copy-Item "$runtimeDir\*.dll" dist\
+
+          Get-ChildItem dist | Format-Table Name, Length
+
+      # Run the packaged executable with the Swift toolchain and runtime removed
+      # from PATH, to check that the bundled DLLs are enough.
+      - name: Check package
+        run: |
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch '\\Swift\\' }) -join ';'
+          dist\dispsel.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "dispsel.exe --version failed with exit code $LASTEXITCODE" }
+          dist\dispsel.exe --help
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dispsel-windows-x86_64
+          path: dist/
+          retention-days: 14
