@@ -20,6 +20,7 @@ enum EDIDRegistryReader {
         guard let deviceInfoSet = SetupDiCreateDeviceInfoList(nil, nil),
               deviceInfoSet != INVALID_HANDLE_VALUE
         else {
+            DebugLog.log("SetupDiCreateDeviceInfoList failed (error \(GetLastError()))")
             return nil
         }
         defer { SetupDiDestroyDeviceInfoList(deviceInfoSet) }
@@ -30,10 +31,14 @@ enum EDIDRegistryReader {
         let opened = devicePath.withCString(encodedAs: UTF16.self) { path in
             SetupDiOpenDeviceInterfaceW(deviceInfoSet, path, 0, &interfaceData)
         }
-        guard opened else { return nil }
+        guard opened else {
+            DebugLog.log("SetupDiOpenDeviceInterfaceW failed (error \(GetLastError()))")
+            return nil
+        }
 
         // Get the device (devnode) that owns the interface
         guard var deviceInfoData = findDeviceInfoData(deviceInfoSet: deviceInfoSet, interfaceData: &interfaceData) else {
+            DebugLog.log("SetupDiGetDeviceInterfaceDetailW failed (error \(GetLastError()))")
             return nil
         }
 
@@ -48,12 +53,17 @@ enum EDIDRegistryReader {
             keyRead,
         ), keyHandle != INVALID_HANDLE_VALUE
         else {
+            DebugLog.log("SetupDiOpenDevRegKey failed (error \(GetLastError()))")
             return nil
         }
         let key = unsafeBitCast(keyHandle, to: HKEY.self)
         defer { RegCloseKey(key) }
 
-        return queryBinaryValue(key: key, name: "EDID")
+        let edid = queryBinaryValue(key: key, name: "EDID")
+        if edid == nil {
+            DebugLog.log("RegQueryValueExW for EDID failed")
+        }
+        return edid
     }
 
     /// Get the `SP_DEVINFO_DATA` of the device that owns a device interface

@@ -21,14 +21,31 @@ enum WindowsDisplayEnumerator {
 
     /// Enumerate displays in `EnumDisplayMonitors` order
     static func enumerate() -> [Display] {
-        let monitors = displayMonitors().compactMap { hMonitor in
-            gdiDeviceName(of: hMonitor).map { name in
-                (gdiDeviceName: name, physicalMonitors: physicalMonitors(of: hMonitor))
+        logStructureSizes()
+
+        let hMonitors = displayMonitors()
+        DebugLog.log("EnumDisplayMonitors: \(hMonitors.count) monitor(s)")
+
+        let monitors = hMonitors.enumerated().compactMap { index, hMonitor in
+            gdiDeviceName(of: hMonitor, index: index).map { name in
+                (gdiDeviceName: name, physicalMonitors: physicalMonitors(of: hMonitor, gdiDeviceName: name))
             }
         }
 
-        let pairs = MonitorPairing.pair(monitors: monitors, targets: activeTargets())
+        let targets = activeTargets()
+        let pairs = MonitorPairing.pair(monitors: monitors, targets: targets)
+        DebugLog.log("Paired \(pairs.count) physical monitor(s) with \(targets.count) target(s)")
         return pairs.map { makeDisplay(monitor: $0.monitor, target: $0.target) }
+    }
+
+    /// Log the sizes of the structures passed to Windows APIs, to spot layout mismatches
+    private static func logStructureSizes() {
+        DebugLog.log(
+            "Structure sizes: MONITORINFOEXW=\(MemoryLayout<MONITORINFOEXW>.stride) (expected 104), "
+                + "PHYSICAL_MONITOR=\(MemoryLayout<PHYSICAL_MONITOR>.stride) (expected 264), "
+                + "DISPLAYCONFIG_SOURCE_DEVICE_NAME=\(MemoryLayout<DISPLAYCONFIG_SOURCE_DEVICE_NAME>.stride) (expected 84), "
+                + "DISPLAYCONFIG_TARGET_DEVICE_NAME=\(MemoryLayout<DISPLAYCONFIG_TARGET_DEVICE_NAME>.stride) (expected 420)",
+        )
     }
 
     /// Build a display from a physical monitor and its DisplayConfig target
@@ -43,7 +60,12 @@ enum WindowsDisplayEnumerator {
             )
         }
 
-        let edid = EDIDRegistryReader.readEDID(devicePath: target.devicePath).flatMap(EDIDParser.parse)
+        let edidBytes = EDIDRegistryReader.readEDID(devicePath: target.devicePath)
+        let edid = edidBytes.flatMap(EDIDParser.parse)
+        DebugLog.log(
+            "EDID for \(target.devicePath): "
+                + (edidBytes.map { "\($0.count) bytes, " + (edid == nil ? "invalid" : "parsed") } ?? "not read"),
+        )
         let properties = DisplayProperties.resolve(
             edid: edid,
             devicePath: target.devicePath,
@@ -80,7 +102,7 @@ enum WindowsDisplayEnumerator {
     }
 
     /// GDI device name of a monitor (e.g., `\\.\DISPLAY1`)
-    private static func gdiDeviceName(of hMonitor: HMONITOR) -> String? {
+    private static func gdiDeviceName(of hMonitor: HMONITOR, index: Int) -> String? {
         var info = MONITORINFOEXW()
 
         // MONITORINFOEXW starts with MONITORINFO (an anonymous member in C),
@@ -91,33 +113,44 @@ enum WindowsDisplayEnumerator {
                 return GetMonitorInfoW(hMonitor, base)
             }
         }
-        guard found else { return nil }
+        guard found else {
+            DebugLog.log("Monitor #\(index): GetMonitorInfoW failed (error \(GetLastError()))")
+            return nil
+        }
 
-        return WideString.decode(info.szDevice)
+        let name = WideString.decode(info.szDevice)
+        DebugLog.log("Monitor #\(index): GDI device name \(name)")
+        return name
     }
 
     /// Physical monitors of a monitor; empty if they cannot be obtained
-    private static func physicalMonitors(of hMonitor: HMONITOR) -> [PhysicalMonitorHandle] {
+    private static func physicalMonitors(of hMonitor: HMONITOR, gdiDeviceName: String) -> [PhysicalMonitorHandle] {
         // CWinDisplay declares the HMONITOR parameters as HANDLE
         let monitorHandle = UnsafeMutableRawPointer(hMonitor)
 
         var count: DWORD = 0
-        guard GetNumberOfPhysicalMonitorsFromHMONITOR(monitorHandle, &count), count > 0 else {
+        guard GetNumberOfPhysicalMonitorsFromHMONITOR(monitorHandle, &count) else {
+            DebugLog.log("\(gdiDeviceName): GetNumberOfPhysicalMonitorsFromHMONITOR failed (error \(GetLastError()))")
             return []
         }
+        DebugLog.log("\(gdiDeviceName): \(count) physical monitor(s)")
+        guard count > 0 else { return [] }
 
         var monitors = [PHYSICAL_MONITOR](repeating: PHYSICAL_MONITOR(), count: Int(count))
         guard GetPhysicalMonitorsFromHMONITOR(monitorHandle, count, &monitors) else {
+            DebugLog.log("\(gdiDeviceName): GetPhysicalMonitorsFromHMONITOR failed (error \(GetLastError()))")
             return []
         }
 
         // Wrap every handle right away, so each one is destroyed even if it is not used
         return monitors.compactMap { monitor in
-            guard let handle = monitor.hPhysicalMonitor else { return nil }
-            return PhysicalMonitorHandle(
-                handle: handle,
-                description: WideString.decode(monitor.szPhysicalMonitorDescription),
-            )
+            let description = WideString.decode(monitor.szPhysicalMonitorDescription)
+            guard let handle = monitor.hPhysicalMonitor else {
+                DebugLog.log("\(gdiDeviceName): physical monitor \"\(description)\" has no handle")
+                return nil
+            }
+            DebugLog.log("\(gdiDeviceName): physical monitor \"\(description)\"")
+            return PhysicalMonitorHandle(handle: handle, description: description)
         }
     }
 
@@ -125,12 +158,22 @@ enum WindowsDisplayEnumerator {
 
     /// Targets of the active display paths, with the GDI device name of each path's source
     private static func activeTargets() -> [(gdiDeviceName: String, target: Target)] {
-        activePaths().compactMap { path in
-            guard let gdiDeviceName = sourceGDIDeviceName(of: path),
-                  let target = targetInfo(of: path)
-            else {
+        let paths = activePaths()
+        DebugLog.log("QueryDisplayConfig: \(paths.count) active path(s)")
+
+        return paths.enumerated().compactMap { index, path in
+            guard let gdiDeviceName = sourceGDIDeviceName(of: path) else {
+                DebugLog.log("Path #\(index): source device name not available")
                 return nil
             }
+            guard let target = targetInfo(of: path) else {
+                DebugLog.log("Path #\(index) (\(gdiDeviceName)): target device name not available")
+                return nil
+            }
+            DebugLog.log(
+                "Path #\(index) (\(gdiDeviceName)): \"\(target.friendlyName)\", "
+                    + "\(OutputTechnology.name(rawValue: target.outputTechnology)), \(target.devicePath)",
+            )
             return (gdiDeviceName: gdiDeviceName, target: target)
         }
     }
@@ -143,7 +186,9 @@ enum WindowsDisplayEnumerator {
         while true {
             var pathCount: UINT32 = 0
             var modeCount: UINT32 = 0
-            guard GetDisplayConfigBufferSizes(flags, &pathCount, &modeCount) == LONG(ERROR_SUCCESS) else {
+            let sizeStatus = GetDisplayConfigBufferSizes(flags, &pathCount, &modeCount)
+            guard sizeStatus == LONG(ERROR_SUCCESS) else {
+                DebugLog.log("GetDisplayConfigBufferSizes failed (status \(sizeStatus))")
                 return []
             }
 
@@ -155,6 +200,7 @@ enum WindowsDisplayEnumerator {
                 return Array(paths.prefix(Int(pathCount)))
             }
             if status != LONG(ERROR_INSUFFICIENT_BUFFER) {
+                DebugLog.log("QueryDisplayConfig failed (status \(status))")
                 return []
             }
         }
