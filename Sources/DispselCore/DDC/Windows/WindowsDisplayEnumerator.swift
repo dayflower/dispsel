@@ -143,14 +143,12 @@ enum WindowsDisplayEnumerator {
         }
 
         // Wrap every handle right away, so each one is destroyed even if it is not used
-        return monitors.compactMap { monitor in
+        // The handle is not checked for NULL: 0 is a valid physical monitor handle.
+        return monitors.map { monitor in
             let description = WideString.decode(monitor.szPhysicalMonitorDescription)
-            guard let handle = monitor.hPhysicalMonitor else {
-                DebugLog.log("\(gdiDeviceName): physical monitor \"\(description)\" has no handle")
-                return nil
-            }
-            DebugLog.log("\(gdiDeviceName): physical monitor \"\(description)\"")
-            return PhysicalMonitorHandle(handle: handle, description: description)
+            let handleValue = UInt(bitPattern: monitor.hPhysicalMonitor)
+            DebugLog.log("\(gdiDeviceName): physical monitor \"\(description)\" (handle 0x\(String(handleValue, radix: 16)))")
+            return PhysicalMonitorHandle(handle: monitor.hPhysicalMonitor, description: description)
         }
     }
 

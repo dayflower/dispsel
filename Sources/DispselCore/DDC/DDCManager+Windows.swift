@@ -30,6 +30,7 @@ public extension DDCManager {
         var current: DWORD = 0
         var maximum: DWORD = 0
         guard GetVCPFeatureAndVCPFeatureReply(monitor.handle, BYTE(code), nil, &current, &maximum) else {
+            DebugLog.log("GetVCPFeatureAndVCPFeatureReply(0x\(String(code, radix: 16))) failed (error \(GetLastError()))")
             throw DispselError.vcpReadFailed(code: code)
         }
 
@@ -43,9 +44,11 @@ public extension DDCManager {
     ///   - value: Value to write
     /// - Throws: DispselError.vcpWriteFailed if write operation fails
     static func writeVCP(display: Display, code: UInt8, value: UInt16) throws {
-        guard let monitor = display.handle as? PhysicalMonitorHandle,
-              SetVCPFeature(monitor.handle, BYTE(code), DWORD(value))
-        else {
+        guard let monitor = display.handle as? PhysicalMonitorHandle else {
+            throw DispselError.vcpWriteFailed(code: code, value: value)
+        }
+        guard SetVCPFeature(monitor.handle, BYTE(code), DWORD(value)) else {
+            DebugLog.log("SetVCPFeature(0x\(String(code, radix: 16))) failed (error \(GetLastError()))")
             throw DispselError.vcpWriteFailed(code: code, value: value)
         }
     }
