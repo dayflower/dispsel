@@ -3,11 +3,14 @@
 Packages the release build of dispsel.exe with the DLLs it needs.
 
 .DESCRIPTION
-Copies dispsel.exe and LICENSE to the output directory, then follows the DLL
+Copies dispsel.exe, LICENSE and THIRD-PARTY-NOTICES.txt to the output directory, then follows the DLL
 dependencies of dispsel.exe (with dumpbin /dependents) and copies every
 dependency found in the Swift runtime directory, recursively. System DLLs are
 not copied. The Swift runtime directory also holds the Visual C++ runtime DLLs,
 so they are bundled when needed.
+
+Fails if a bundled DLL is not listed in THIRD-PARTY-NOTICES.txt; regenerate it
+with .github/windows/generate-third-party-notices.sh and update its file list.
 
 Run after `swift build -c release`, with the Swift toolchain in PATH.
 
@@ -51,6 +54,8 @@ function Get-Dependents([string] $Path) {
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 Copy-Item $exe $OutputDir
 Copy-Item (Join-Path $PSScriptRoot '..\..\LICENSE') $OutputDir
+$noticesPath = Join-Path $PSScriptRoot '..\windows\THIRD-PARTY-NOTICES.txt'
+Copy-Item $noticesPath $OutputDir
 
 $bundled = @{}
 $queue = [System.Collections.Generic.Queue[string]]::new()
@@ -71,6 +76,15 @@ while ($queue.Count -gt 0) {
             $queue.Enqueue($candidate)
         }
     }
+}
+
+# Every bundled DLL must be covered by the third-party notices
+$notices = Get-Content -Raw $noticesPath
+$unlisted = Get-ChildItem $OutputDir -Filter *.dll |
+    Where-Object { $notices.IndexOf($_.Name, [StringComparison]::OrdinalIgnoreCase) -lt 0 } |
+    ForEach-Object { $_.Name }
+if ($unlisted) {
+    throw "Bundled DLL(s) not listed in THIRD-PARTY-NOTICES.txt: $($unlisted -join ', ')"
 }
 
 Write-Host "Bundled $($bundled.Count) DLL(s):"

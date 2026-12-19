@@ -35,7 +35,7 @@ Download the latest release from the [Releases page](https://github.com/dayflowe
 - macOS (Apple Silicon): `dispsel-<version>-arm64-apple-darwin.tar.gz`
 - Windows (x64): `dispsel-<version>-x86_64-pc-windows-msvc.zip`
 
-The Windows zip contains `dispsel.exe` together with the Swift runtime DLLs it needs. Extract it to a folder and keep the DLLs next to `dispsel.exe`; no administrator rights are required.
+The Windows zip contains `dispsel.exe` together with the Swift runtime DLLs it needs, and `THIRD-PARTY-NOTICES.txt` with the licenses of the bundled components. Extract it to a folder and keep the DLLs next to `dispsel.exe`; no administrator rights are required.
 
 ### Building from Source
 
