@@ -2,17 +2,36 @@ import ArgumentParser
 import DispselCore
 import Foundation
 
+// MARK: - Platform-specific help text
+
+#if os(Windows)
+private let toolAbstract = "CLI tool for switching monitor input sources via DDC/CI"
+private let displaySpecifierHelp = """
+  productName=<NAME>  Match by exact product name (case-sensitive)
+  productNameLike=<PATTERN> Match by partial product name (case-insensitive)
+  serialNumber=<SN>   Match by serial number (case-sensitive)
+  devicePath=<PATH>   Match by partial device path (case-insensitive)
+"""
+private let notificationHelp = "Accepted for compatibility (errors are printed to stderr)"
+#else
+private let toolAbstract = "macOS CLI tool for switching monitor input sources via DDC/CI"
+private let displaySpecifierHelp = """
+  uuid=<UUID>         Match by UUID (case-insensitive, hyphens optional)
+  productName=<NAME>  Match by exact product name (case-sensitive)
+  productNameLike=<PATTERN> Match by partial product name (case-insensitive)
+  serialNumber=<SN>   Match by serial number (case-sensitive)
+"""
+private let notificationHelp = "Send errors to Notification Center"
+#endif
+
 @main
 struct Dispsel: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "dispsel",
-        abstract: "macOS CLI tool for switching monitor input sources via DDC/CI",
+        abstract: toolAbstract,
         discussion: """
         DISPLAY SPECIFIERS:
-          uuid=<UUID>         Match by UUID (case-insensitive, hyphens optional)
-          productName=<NAME>  Match by exact product name (case-sensitive)
-          productNameLike=<PATTERN> Match by partial product name (case-insensitive)
-          serialNumber=<SN>   Match by serial number (case-sensitive)
+        \(displaySpecifierHelp)
 
           Multiple criteria can be joined with ':' (AND condition)
           Example: -d 'productNameLike=U4025QW:serialNumber=99XX99'
@@ -47,21 +66,41 @@ struct GlobalOptionsGroup: ParsableArguments {
     @Flag(name: .shortAndLong, help: "Quiet mode (suppress all output)")
     var quiet: Bool = false
 
-    @Flag(name: [.customShort("m"), .long], help: "Send errors to Notification Center")
+    @Flag(name: [.customShort("m"), .long], help: ArgumentHelp(stringLiteral: notificationHelp))
     var notification: Bool = false
 
     @Option(name: [.short, .long], help: "Display specifier")
     var display: String?
 
-    var globalOptions: GlobalOptions {
-        GlobalOptions(
-            quiet: quiet,
-            notification: notification,
-            displaySpecifier: {
-                guard let spec = display else { return nil }
-                return try? DisplaySpecifier.parse(spec)
-            }(),
+    /// Run a command with the global options, reporting errors through the output formatter
+    ///
+    /// The display specifier is parsed and checked for the current platform here,
+    /// before the command queries any display.
+    func run(_ command: Command) throws {
+        // The formatter depends only on the quiet and notification flags,
+        // so it is available for reporting display specifier errors as well.
+        let formatter = OutputFormatter(
+            options: GlobalOptions(quiet: quiet, notification: notification, displaySpecifier: nil),
         )
+
+        do {
+            var displaySpecifier: DisplaySpecifier?
+            if let display {
+                let specifier = try DisplaySpecifier.parse(display)
+                try specifier.validate()
+                displaySpecifier = specifier
+            }
+
+            let options = GlobalOptions(
+                quiet: quiet,
+                notification: notification,
+                displaySpecifier: displaySpecifier,
+            )
+            try command.execute(options: options, formatter: formatter)
+        } catch {
+            formatter.printError(error.localizedDescription)
+            throw ExitCode.failure
+        }
     }
 }
 
@@ -109,15 +148,7 @@ struct ListCmd: ParsableCommand {
     @OptionGroup var options: GlobalOptionsGroup
 
     func run() throws {
-        let command = ListCommand()
-        let formatter = OutputFormatter(options: options.globalOptions)
-
-        do {
-            try command.execute(options: options.globalOptions, formatter: formatter)
-        } catch {
-            formatter.printError(error.localizedDescription)
-            throw ExitCode.failure
-        }
+        try options.run(ListCommand())
     }
 }
 
@@ -146,8 +177,6 @@ struct SwitchCmd: ParsableCommand {
             throw ValidationError("Missing expected argument '<input-source>'")
         }
 
-        let formatter = OutputFormatter(options: options.globalOptions)
-
         // Check if first argument is "next"
         if args[0].lowercased() == "next" {
             // Handle "switch next <list>" syntax
@@ -155,29 +184,14 @@ struct SwitchCmd: ParsableCommand {
                 throw ValidationError("Missing expected argument '<input-source-list>' after 'next'")
             }
 
-            let inputSourceList = args[1]
-            let command = SwitchNextCommand(inputSourceList: inputSourceList)
-
-            do {
-                try command.execute(options: options.globalOptions, formatter: formatter)
-            } catch {
-                formatter.printError(error.localizedDescription)
-                throw ExitCode.failure
-            }
+            try options.run(SwitchNextCommand(inputSourceList: args[1]))
         } else {
             // Handle "switch <source>" syntax
             guard args.count == 1 else {
                 throw ValidationError("Expected single argument, but got \(args.count)")
             }
 
-            let command = SwitchCommand(inputSourceSpec: args[0])
-
-            do {
-                try command.execute(options: options.globalOptions, formatter: formatter)
-            } catch {
-                formatter.printError(error.localizedDescription)
-                throw ExitCode.failure
-            }
+            try options.run(SwitchCommand(inputSourceSpec: args[0]))
         }
     }
 }
@@ -200,15 +214,7 @@ struct KVMCmd: ParsableCommand {
         @OptionGroup var options: GlobalOptionsGroup
 
         func run() throws {
-            let command = KVMNextCommand()
-            let formatter = OutputFormatter(options: options.globalOptions)
-
-            do {
-                try command.execute(options: options.globalOptions, formatter: formatter)
-            } catch {
-                formatter.printError(error.localizedDescription)
-                throw ExitCode.failure
-            }
+            try options.run(KVMNextCommand())
         }
     }
 }
@@ -234,14 +240,6 @@ struct VolumeCmd: ParsableCommand {
     @OptionGroup var options: GlobalOptionsGroup
 
     func run() throws {
-        let command = VolumeCommand(volumeValue: value)
-        let formatter = OutputFormatter(options: options.globalOptions)
-
-        do {
-            try command.execute(options: options.globalOptions, formatter: formatter)
-        } catch {
-            formatter.printError(error.localizedDescription)
-            throw ExitCode.failure
-        }
+        try options.run(VolumeCommand(volumeValue: value))
     }
 }
