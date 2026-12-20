@@ -50,6 +50,48 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  build-windows:
+    name: Build for Windows
+    needs: build-and-release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Set up Swift
+        uses: compnerd/gha-setup-swift@v0.5.1
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: swift build -c release --product ${{ env.PRODUCT_NAME }}
+
+      - name: Package
+        run: .github/scripts/package-windows.ps1 -OutputDir dist
+
+      - name: Check package
+        run: .github/scripts/check-windows-package.ps1 -PackageDir dist
+
+      - name: Create release archive
+        id: archive
+        run: |
+          $archiveName = "${{ env.PRODUCT_NAME }}-${{ needs.build-and-release.outputs.version }}-x86_64-pc-windows-msvc.zip"
+          Compress-Archive -Path dist\* -DestinationPath $archiveName
+          "archive_name=$archiveName" >> $env:GITHUB_OUTPUT
+          Write-Host "Archive created: $archiveName"
+
+      # The release is created by the build-and-release job; this adds the archive to it.
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.archive.outputs.archive_name }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   update-homebrew-tap:
     name: Update Homebrew Tap
     needs: build-and-release

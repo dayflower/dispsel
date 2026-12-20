@@ -2,11 +2,13 @@
 
 ## Overview
 
-`dispsel` is a macOS CLI tool for switching monitor input sources and controlling USB KVM switches via DDC/CI protocol.
+`dispsel` is a CLI tool for macOS and Windows for switching monitor input sources and controlling USB KVM switches via DDC/CI protocol.
+
+This document describes the common behavior and the macOS implementation. Windows-specific requirements and differences are described in [WINDOWS.md](WINDOWS.md).
 
 ## Requirements
 
-- **Platform**: macOS (Apple Silicon and Intel)
+- **Platform**: macOS (Apple Silicon and Intel); Windows 10 / 11 (see [WINDOWS.md](WINDOWS.md))
 - **Build Requirements**: Command Line Tools (no Xcode required)
 - **Build Command**: `swift build`
 
@@ -34,10 +36,11 @@ If no subcommand is provided, the `help` command is invoked.
 
   - Suppresses all warning/error/info messages
   - Exit status code is still returned
-  - Takes precedence over `-o` if both are specified
+  - Takes precedence over `-m` if both are specified
 
-- **`-o, --notification`**: Notification mode
+- **`-m, --notification`**: Notification mode
   - Error messages are sent to Notification Center instead of stdout/stderr
+  - On Windows, the option is accepted, but error messages are printed to stderr
   - Warning and info messages are still printed to stdout/stderr
 
 #### Version Information
@@ -212,6 +215,12 @@ Volume set to: 50
 
   - Case-insensitive
   - Hyphens are optional
+  - macOS only; an error on Windows
+
+- **`devicePath`**: Device path partial match
+
+  - Case-insensitive
+  - Windows only; an error on macOS (see [WINDOWS.md](WINDOWS.md))
 
 - **`productName`**: Product name exact match
 

@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(UserNotifications)
 import UserNotifications
+#endif
 
 /// Handles output formatting and routing based on global options
 public class OutputFormatter {
@@ -38,6 +40,7 @@ public class OutputFormatter {
         print(message)
     }
 
+    #if canImport(UserNotifications)
     /// Send error notification to Notification Center
     private func sendNotification(_ message: String) {
         let content = UNMutableNotificationContent()
@@ -62,4 +65,10 @@ public class OutputFormatter {
             }
         }
     }
+    #else
+    /// Notifications are not supported on this platform; print to stderr instead
+    private func sendNotification(_ message: String) {
+        fputs("Error: \(message)\n", stderr)
+    }
+    #endif
 }

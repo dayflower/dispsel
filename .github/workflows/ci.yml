@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: swift build -c release
+
+      - name: Test
+        run: swift test
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+
+    steps:
+      - name: Set up Swift
+        uses: compnerd/gha-setup-swift@v0.5.1
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: swift build -c release
+
+      - name: Test
+        run: swift test
+
+      # Bundle dispsel.exe with the DLLs it needs, so it can be tried on a
+      # Windows machine without installing the Swift toolchain.
+      - name: Package
+        run: .github/scripts/package-windows.ps1 -OutputDir dist
+
+      - name: Check package
+        run: .github/scripts/check-windows-package.ps1 -PackageDir dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dispsel-windows-x86_64
+          path: dist/
+          retention-days: 14

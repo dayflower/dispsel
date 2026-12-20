@@ -4,12 +4,13 @@ This file provides guidance to Claude Code when working on the dispsel project.
 
 ## Project Overview
 
-`dispsel` is a macOS command-line tool for switching monitor input sources and controlling monitor's built-in KVM via DDC/CI protocol.
+`dispsel` is a command-line tool for macOS and Windows for switching monitor input sources and controlling monitor's built-in KVM via DDC/CI protocol.
 
 - **Language**: Swift
-- **Target Platform**: macOS (Apple Silicon and Intel)
+- **Target Platforms**: macOS (Apple Silicon and Intel), Windows 10 / 11 (x64)
 - **Build System**: Swift Package Manager
-- **DDC/CI Library**: [AppleSiliconDDC](https://github.com/waydabber/AppleSiliconDDC)
+- **DDC/CI**: [AppleSiliconDDC](https://github.com/waydabber/AppleSiliconDDC) on macOS; Monitor Configuration API (`dxva2`) on Windows
+- **Windows specification**: [docs/WINDOWS.md](docs/WINDOWS.md)
 
 ## Architecture Guidelines
 
@@ -31,8 +32,8 @@ This file provides guidance to Claude Code when working on the dispsel project.
 
 When implementing display selection (`-d, --display` option):
 
-1. Parse display specifier into criteria (uuid, productName, productNameLike, serialNumber)
-2. Query all displays using AppleSiliconDDC
+1. Parse display specifier into criteria (uuid, productName, productNameLike, serialNumber, devicePath) and reject criteria not supported on the platform (`uuid` on Windows, `devicePath` on macOS) before querying displays
+2. Query all displays with `DDCManager.enumerateDisplays()`
 3. Filter displays based on criteria (AND condition for multiple criteria)
 4. Handle error/warning cases:
    - Error if no matching display found
@@ -70,12 +71,17 @@ swift build
   - Display specifier parsing and matching
   - Input source keyword resolution
   - Command-line argument parsing
+- Keep platform-independent logic (EDID parsing, matching, formatting, Windows helper logic) in shared code so it can be unit-tested on macOS
+- CI runs build and tests on macOS and Windows; the Windows job uploads a `dispsel-windows-x86_64` artifact that runs without the Swift toolchain
 - Manual testing should be performed with actual displays when possible
+- On Windows, `DISPSEL_DEBUG=1` prints display enumeration diagnostics to stderr
 
 ### Dependencies
 
-- AppleSiliconDDC: For DDC/CI communication
-- Consider Swift Argument Parser for CLI argument handling
+- AppleSiliconDDC: For DDC/CI communication on macOS (macOS-only dependency)
+- `CWinDisplay`: C target declaring the Windows Monitor Configuration API and SetupAPI (Windows only)
+- Swift Argument Parser for CLI argument handling
+- swift-testing from the toolchain (not a package dependency)
 
 ## Implementation Priorities
 
@@ -105,8 +111,10 @@ swift build
 
 ### Platform-Specific
 
-- macOS-only tool (no cross-platform concerns)
+- macOS and Windows share one codebase; platform-specific code is guarded with `#if os(macOS)` / `#if os(Windows)` (`DDCManager+macOS.swift`, `DDCManager+Windows.swift`, `DDC/Windows/`)
+- Keep the macOS behavior unchanged when changing Windows code
 - Works with both Apple Silicon and Intel Macs via AppleSiliconDDC
+- On Windows, physical monitor handles may be NULL (0) and are still valid
 
 ### User Experience
 

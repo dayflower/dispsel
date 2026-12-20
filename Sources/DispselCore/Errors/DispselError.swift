@@ -10,6 +10,7 @@ public enum DispselError: LocalizedError {
     case invalidInputSource(input: String)
     case currentInputNotInList(current: UInt16)
     case invalidDisplaySpecifier(specifier: String)
+    case unsupportedSpecifier(field: String)
     case invalidVolumeValue(value: Int, max: UInt16)
 
     public var errorDescription: String? {
@@ -30,6 +31,8 @@ public enum DispselError: LocalizedError {
             "Current input source 0x\(String(format: "%02x", current)) is not in the provided list"
         case let .invalidDisplaySpecifier(specifier):
             "Invalid display specifier: \(specifier)"
+        case let .unsupportedSpecifier(field):
+            "\(field) is not supported on this platform"
         case let .invalidVolumeValue(value, max):
             "Invalid volume value: \(value). Must be between 0 and \(max)"
         }
