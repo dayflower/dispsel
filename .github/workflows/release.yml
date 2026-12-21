@@ -9,13 +9,11 @@ env:
   PRODUCT_NAME: dispsel
 
 jobs:
-  build-and-release:
-    name: Build and Release
+  build-macos:
+    name: Build for macOS
     runs-on: macos-15
     permissions:
-      contents: write
-    outputs:
-      version: ${{ steps.version.outputs.version }}
+      contents: read
 
     steps:
       - name: Checkout code
@@ -42,20 +40,18 @@ jobs:
           echo "archive_name=$ARCHIVE_NAME" >> $GITHUB_OUTPUT
           echo "Archive created: $ARCHIVE_NAME"
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Upload archive artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: ${{ steps.archive.outputs.archive_name }}
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: release-macos
+          path: ${{ steps.archive.outputs.archive_name }}
+          if-no-files-found: error
 
   build-windows:
     name: Build for Windows
-    needs: build-and-release
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - name: Set up Swift
@@ -79,22 +75,49 @@ jobs:
       - name: Create release archive
         id: archive
         run: |
-          $archiveName = "${{ env.PRODUCT_NAME }}-${{ needs.build-and-release.outputs.version }}-x86_64-pc-windows-msvc.zip"
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $archiveName = "${{ env.PRODUCT_NAME }}-$version-x86_64-pc-windows-msvc.zip"
           Compress-Archive -Path dist\* -DestinationPath $archiveName
           "archive_name=$archiveName" >> $env:GITHUB_OUTPUT
           Write-Host "Archive created: $archiveName"
 
-      # The release is created by the build-and-release job; this adds the archive to it.
-      - name: Upload to GitHub Release
+      - name: Upload archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: ${{ steps.archive.outputs.archive_name }}
+          if-no-files-found: error
+
+  # Releases are immutable once published, so every asset must be attached
+  # in a single step: build jobs only produce artifacts, and this job
+  # publishes the release with all of them.
+  release:
+    name: Create GitHub Release
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download archive artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ steps.archive.outputs.archive_name }}
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   update-homebrew-tap:
     name: Update Homebrew Tap
-    needs: build-and-release
+    needs: release
     runs-on: ubuntu-latest
     permissions:
       contents: read
