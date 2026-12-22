@@ -4,31 +4,31 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml':
-        - 'actions/checkout@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/upload-artifact@v7.0.2'
         - 'compnerd/gha-setup-swift@v0.5.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/release.yml':
-        - 'actions/checkout@v4.4.0'
-        - 'actions/download-artifact@v4.3.0'
-        - 'actions/upload-artifact@v4.6.2'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/upload-artifact@v7.0.2'
         - 'compnerd/gha-setup-swift@v0.5.1'
-        - 'dayflower/brew-up@v0.1.5'
-        - 'softprops/action-gh-release@v2.6.2'
+        - 'dayflower/brew-up@v1.2.3'
+        - 'softprops/action-gh-release@v3.0.6'
 dependencies:
     'actions/cache@v6':
         ref: 'v6'
         commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
         repo_id: 215566462
-    'actions/checkout@v4.4.0':
-        ref: 'v4.4.0'
-        commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
+    'actions/checkout@v7.0.1':
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/download-artifact@v4.3.0':
-        ref: 'v4.3.0'
-        commit: 'sha1-d3f86a106a0bac45b974a628896c90dbdf5c8093'
+    'actions/download-artifact@v8.0.2':
+        ref: 'v8.0.2'
+        commit: 'sha1-9000827ccba6bdab643e8b6fd33ac0654aef8333'
         owner_id: 44036562
         repo_id: 192626254
     'actions/upload-artifact@v4':
@@ -36,9 +36,9 @@ dependencies:
         commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
         owner_id: 44036562
         repo_id: 192625955
-    'actions/upload-artifact@v4.6.2':
-        ref: 'v4.6.2'
-        commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
+    'actions/upload-artifact@v7.0.2':
+        ref: 'v7.0.2'
+        commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
     'compnerd/gha-setup-swift@v0.5.1':
@@ -55,9 +55,9 @@ dependencies:
         commit: 'sha1-f1ba60d553a3216ce1b89abe0201213536bc7557'
         owner_id: 63311
         repo_id: 420453104
-    'dayflower/brew-up@v0.1.5':
-        ref: 'v0.1.5'
-        commit: 'sha1-3f2a9919dd8b749fef56f762e911d42df31435d4'
+    'dayflower/brew-up@v1.2.3':
+        ref: 'v1.2.3'
+        commit: 'sha1-b55fc9c4a8b3c38cfc60ad057c458c3f3346bc6e'
         owner_id: 42583
         repo_id: 1204868270
     'github/gh-actions-lock@verify/v0.5.1':
@@ -65,8 +65,8 @@ dependencies:
         commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
         owner_id: 9919
         repo_id: 1217640442
-    'softprops/action-gh-release@v2.6.2':
-        ref: 'v2.6.2'
-        commit: 'sha1-3bb12739c298aeb8a4eeaf626c5b8d85266b0e65'
+    'softprops/action-gh-release@v3.0.6':
+        ref: 'v3.0.6'
+        commit: 'sha1-76df9a0d4636bcedaa4271df5a97749b18adabf5'
         owner_id: 2242
         repo_id: 204253808
