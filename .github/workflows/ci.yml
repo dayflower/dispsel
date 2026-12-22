@@ -15,13 +15,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verify-lockfile:
+    name: Verify actions.lock
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Verify lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
+
   macos:
     name: macOS
     runs-on: macos-15
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
 
       - name: Build
         run: swift build -c release
@@ -41,7 +54,7 @@ jobs:
           swift-build: 6.4.4-RELEASE
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
 
       - name: Build
         run: swift build -c release
@@ -58,7 +71,7 @@ jobs:
         run: .github/scripts/check-windows-package.ps1 -PackageDir dist
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: dispsel-windows-x86_64
           path: dist/
