@@ -48,7 +48,7 @@ struct Dispsel: ParsableCommand {
           Hex format: 0x0f, 0x11, etc.
           Decimal format: 15, 17, etc.
         """,
-        version: "0.2.1",
+        version: "0.2.2",
         subcommands: [
             HelpCmd.self,
             ListCmd.self,
