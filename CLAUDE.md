@@ -83,6 +83,14 @@ swift build
 - Swift Argument Parser for CLI argument handling
 - swift-testing from the toolchain (not a package dependency)
 
+### GitHub Actions
+
+- Actions are locked to commits, including transitive ones, in `.github/workflows/actions.lock`; never edit it by hand
+- After changing any `uses:`, run `gh actions-lock` (`gh extension install github/gh-actions-lock`) and commit the workflow and the lockfile together
+- Use full version tags in `uses:` (e.g. `@v4.4.0`, not `@v4`)
+- To update an action, change its tag and rerun `gh actions-lock`; there is no Dependabot, so check for new versions manually
+- CI fails when the lockfile is out of sync. If a locked tag moved upstream, find out why before relocking
+
 ## Implementation Priorities
 
 1. Core DDC/CI communication (using AppleSiliconDDC)

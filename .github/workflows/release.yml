@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
 
       - name: Extract version from tag
         id: version
@@ -41,7 +41,7 @@ jobs:
           echo "Archive created: $ARCHIVE_NAME"
 
       - name: Upload archive artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: release-macos
           path: ${{ steps.archive.outputs.archive_name }}
@@ -61,7 +61,7 @@ jobs:
           swift-build: 6.4.4-RELEASE
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
 
       - name: Build
         run: swift build -c release --product ${{ env.PRODUCT_NAME }}
@@ -82,7 +82,7 @@ jobs:
           Write-Host "Archive created: $archiveName"
 
       - name: Upload archive artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: release-windows
           path: ${{ steps.archive.outputs.archive_name }}
@@ -100,14 +100,14 @@ jobs:
 
     steps:
       - name: Download archive artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4.3.0
         with:
           pattern: release-*
           path: dist
           merge-multiple: true
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v2.6.2
         with:
           files: dist/*
           generate_release_notes: true
@@ -124,10 +124,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
 
       - name: Update Homebrew formula
-        uses: dayflower/brew-up@v0
+        uses: dayflower/brew-up@v0.1.5
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
